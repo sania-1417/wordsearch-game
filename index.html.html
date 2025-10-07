@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>WordSearch — 10,000 Levels (Offline)</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#7c3aed;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#071022 0%,#081025 60%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center}
+    .app{width:100%;max-width:1100px;margin:40px;padding:24px;border-radius:14px;background:linear-gradient(135deg, rgba(255,255,255,0.02), transparent);box-shadow:0 10px 30px rgba(2,6,23,0.6);}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    h1{margin:0;font-size:20px;letter-spacing:.4px}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:var(--accent);border:0;padding:10px 14px;border-radius:10px;color:white;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    button:active{transform:scale(.98)}
+    .panel{background:var(--card);padding:16px;border-radius:12px}
+    .home-grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+    .welcome{padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(124,58,237,0.06), rgba(124,58,237,0.02));}
+    .stats{margin-top:8px;color:var(--muted)}
+    .login-box{display:flex;flex-direction:column;gap:8px}
+    input{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:8px;color:inherit}
+    .levels-list{margin-top:12px}
+    .level-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+    .level-btn{padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:transform .12s ease,box-shadow .12s}
+    .level-btn.locked{opacity:.35;cursor:not-allowed}
+    .level-btn.unlocked{box-shadow:0 6px 14px rgba(124,58,237,0.12);transform:translateY(-3px)}
+    .page-controls{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px}
+    .game{display:flex;gap:16px;margin-top:12px}
+    .board{background:rgba(255,255,255,0.02);padding:12px;border-radius:12px;display:grid;grid-template-columns:repeat(10,40px);gap:4px}
+    .cell{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,0.03);user-select:none;cursor:pointer;transition:transform .08s ease,background .12s}
+    .cell.selecting{background:rgba(124,58,237,0.18);transform:scale(1.05)}
+    .cell.found{background:linear-gradient(90deg, rgba(34,197,94,0.18), rgba(16,185,129,0.12));color: #d3ffe6}
+    .word-list{min-width:200px;padding:12px;border-radius:10px;background:rgba(0,0,0,0.12)}
+    .word-item{padding:6px;border-radius:8px;margin-bottom:6px;background:rgba(255,255,255,0.02)}
+    .word-item.found{text-decoration:line-through;opacity:.6}
+    .fade-in{animation:fadeIn .35s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    small{color:var(--muted)}
+    .coins{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:999px}
+    .logo{display:flex;align-items:center;gap:10px}
+    .logo .avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:700}
+    footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:center}
+    /* responsive */
+    @media (max-width:880px){.home-grid{grid-template-columns:1fr} .game{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="app panel" id="app">
+    <header>
+      <div class="logo"><div class="avatar">WS</div><div><h1>WordSearch — 10,000 Levels</h1><small>Offline demo • Local accounts • Saves progress</small></div></div>
+      <div class="controls">
+        <div class="coins" id="coins">Coins: 0</div>
+        <button id="btn-open-levels">Levels</button>
+        <button id="btn-login" class="secondary">Login / Signup</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="home-grid">
+        <div class="welcome panel fade-in">
+          <h2>Welcome</h2>
+          <p class="stats">Play 10,000 procedurally-generated levels. Each completed level rewards coins and unlocks the next level. Levels you haven't reached are locked.</p>
+          <div style="margin-top:10px;display:flex;gap:8px"><button id="btn-play">Start Playing</button><button id="btn-how" class="secondary">How it works</button></div>
+          <div style="margin-top:12px"><small>Tip: your progress is stored in your browser (localStorage). Create an account to keep multiple profiles on the same device.</small></div>
+        </div>
+
+        <div class="panel login-box" id="auth-panel">
+          <div><strong id="auth-title">Not signed in</strong></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="username" placeholder="username" />
+            <input id="password" placeholder="password" type="password" />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="signup">Sign Up</button>
+            <button id="login" class="secondary">Login</button>
+            <button id="logout" class="secondary" style="display:none">Logout</button>
+          </div>
+          <div style="margin-top:10px"><small id="auth-msg"></small></div>
+        </div>
+      </div>
+
+      <div id="levels-page" style="display:none;margin-top:12px" class="panel fade-in">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h3>Levels</h3><div><small>Jump to page: </small><input id="jump-page" type="number" min="1" max="100" style="width:80px;padding:6px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04)"/></div></div>
+        <div class="levels-list">
+          <div class="level-grid" id="level-grid"></div>
+          <div class="page-controls">
+            <button id="prev-page" class="secondary">Prev</button>
+            <div><small id="page-indicator">Page 1 / 100</small></div>
+            <button id="next-page" class="secondary">Next</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="game-page" style="display:none;margin-top:12px" class="panel fade-in">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h3 id="level-title">Level 1</h3><small id="level-sub">10x10 grid — find all words</small></div>
+          <div style="display:flex;gap:8px;align-items:center"><div class="coins" id="game-coins">Coins: 0</div><button id="back-to-levels" class="secondary">Back</button></div>
+        </div>
+        <div class="game">
+          <div>
+            <div id="board" class="board"></div>
+            <div style="margin-top:10px"><small id="game-msg">Click and drag to select a word (straight lines only).</small></div>
+          </div>
+          <div class="word-list" id="word-list">
+            <h4>Words</h4>
+            <div id="words"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <footer>
+      <small>Made for demo — offline, client-side only. Progress stored per account in your browser.</small>
+    </footer>
+  </div>
+
+<script>
+// Utilities
+function $(sel, root = document){return root.querySelector(sel)}
+function $all(sel, root = document){return Array.from(root.querySelectorAll(sel))}
+const TOTAL_LEVELS = 10000; // 10,000 levels
+const LEVELS_PER_PAGE = 100; // 100 per page -> 100 pages
+const GRID_SIZE = 10; // 10x10 wordsearch
+const COINS_PER_LEVEL = 20;
+
+// Simple RNG seeded by level to produce deterministic puzzles per level
+function xorshift32(seed){let x = seed || 123456789; return function(){x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967295;}}
+
+// Word bank - a modest list; words will be selected by seed
+const WORD_BANK = ["CAT","DOG","TREE","HOUSE","BIRD","RIVER","MOUSE","GOLD","SILVER","PYTHON","JAVASCRIPT","CODE","GAME","LEVEL","COINS","SUN","MOON","STAR","ROCK","WATER","FIRE","EARTH","WIND","CLOUD","PLANT","STONE","BRIDGE","MOUNTAIN","ISLAND","FOREST","DESERT","OCEAN","SHELL","PEARL","LION","TIGER","BEAR","FROG","SNAKE","PLANE","TRAIN","CAR","BOAT","KEY","DOOR","WINDOW","CHAIR","TABLE","BOOK","PEN","PAPER","VOICE","MUSIC","DANCE","PAINT","LIGHT","SHADOW","PIXEL","IMAGE","PHOTO","PHONE","APPLE","ORANGE","BANANA","GRAPE","BERRY","BREAD","CHEESE","MILK","COFFEE","TEA","SUGAR","HONEY","MAP","CLOCK","WATCH","GLASS","BOTTLE","FLOWER","GARDEN","FARM","COW","SHEEP","GOAT","HORSE","BRIDGE","TOWER","CASTLE","CROWN","SWORD","SHIELD","ARMOR","KNIGHT","DRAGON","WIZARD","MAGIC","SPARK","BLAST","ROBOT","PLANET","GALAXY","UNIVERSE"]
+
+// Account & storage
+const STORAGE_KEY = 'ws_accounts_v1';
+function loadAccounts(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){return {}}}
+function saveAccounts(accts){localStorage.setItem(STORAGE_KEY,JSON.stringify(accts))}
+let accounts = loadAccounts();
+let currentUser = null;
+
+function hash(str){ // simple hash via built-in crypto (async) - but use sync shim
+  // Not cryptographically necessary for offline demo; do a simple hash
+  let h = 2166136261 >>> 0;
+  for(let i=0;i<str.length;i++){h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0}
+  return h.toString(16);
+}
+
+// UI elements
+const authTitle = $('#auth-title'), authMsg = $('#auth-msg'), usernameIn = $('#username'), passwordIn = $('#password');
+const btnSignup = $('#signup'), btnLogin = $('#login'), btnLogout = $('#logout');
+const btnOpenLevels = $('#btn-open-levels'), btnPlay = $('#btn-play'), btnHow = $('#btn-how');
+const levelsPage = $('#levels-page'), levelGrid = $('#level-grid'), pageIndicator = $('#page-indicator');
+const prevPageBtn = $('#prev-page'), nextPageBtn = $('#next-page'), jumpPage = $('#jump-page');
+const gamePage = $('#game-page'), boardEl = $('#board'), wordsEl = $('#words'), levelTitle = $('#level-title'), levelSub = $('#level-sub'), gameCoins = $('#game-coins');
+const coinsEl = $('#coins');
+let currentPage = 1;
+
+function updateAuthUI(){ if(!currentUser){ authTitle.textContent='Not signed in'; authMsg.textContent='Create an account to keep progress for multiple profiles.'; btnLogout.style.display='none'; } else { authTitle.textContent='Signed in as ' + currentUser; authMsg.textContent='Welcome back!'; btnLogout.style.display='inline-block'; } updateCoinsUI(); }
+function updateCoinsUI(){ const acc = accounts[currentUser]||{coins:0}; coinsEl.textContent = 'Coins: ' + (acc.coins||0); gameCoins.textContent = 'Coins: ' + (acc.coins||0); }
+
+// Auth actions
+btnSignup.addEventListener('click',()=>{
+  const u = usernameIn.value.trim(); const p = passwordIn.value;
+  if(!u||!p){authMsg.textContent='Enter username and password';return}
+  if(accounts[u]){authMsg.textContent='Username exists — choose another or login';return}
+  accounts[u] = {password:hash(p), coins:0, highestUnlocked:1}; saveAccounts(accounts); currentUser = u; updateAuthUI(); authMsg.textContent='Account created!';
+});
+btnLogin.addEventListener('click',()=>{
+  const u = usernameIn.value.trim(); const p = passwordIn.value; if(!u||!p){authMsg.textContent='Enter username and password';return}
+  if(!accounts[u]||accounts[u].password !== hash(p)){authMsg.textContent='Invalid credentials';return}
+  currentUser = u; updateAuthUI(); authMsg.textContent='Logged in';
+});
+btnLogout.addEventListener('click',()=>{currentUser=null; updateAuthUI(); authMsg.textContent='Logged out';});
+
+// Page navigation
+btnOpenLevels.addEventListener('click',()=>{ showLevels(); });
+btnPlay.addEventListener('click',()=>{ showLevels(1) });
+
+function showLevels(page=1){ levelsPage.style.display='block'; gamePage.style.display='none'; currentPage = Math.max(1,Math.min(100, page)); renderLevelPage(currentPage); }
+
+prevPageBtn.addEventListener('click',()=>{ if(currentPage>1) renderLevelPage(currentPage-1) })
+nextPageBtn.addEventListener('click',()=>{ if(currentPage<100) renderLevelPage(currentPage+1) })
+jumpPage.addEventListener('change',()=>{ const v = parseInt(jumpPage.value)||1; renderLevelPage(Math.max(1,Math.min(100,v))) })
+
+// Render levels page (pagination). To avoid 10k buttons at once, render 100 per page.
+function renderLevelPage(page){ levelGrid.innerHTML=''; pageIndicator.textContent = 'Page ' + page + ' / 100'; for(let i=0;i<LEVELS_PER_PAGE;i++){ const lvl = (page-1)*LEVELS_PER_PAGE + i + 1; const btn = document.createElement('button'); btn.className='level-btn fade-in'; btn.textContent = lvl; btn.dataset.level = lvl; const acc = currentUser ? accounts[currentUser] : null; const highest = acc ? acc.highestUnlocked : 1; if(lvl>highest){ btn.classList.add('locked'); btn.innerHTML = lvl + '<div style="font-size:10px;opacity:.6">Locked</div>'; } else { btn.classList.add('unlocked'); btn.title='Click to play level ' + lvl; btn.addEventListener('click',()=> openLevel(lvl)); }
+  levelGrid.appendChild(btn);
+ }
+}
+
+// Open level: generate puzzle based on level seed and show game UI
+function openLevel(level){ levelsPage.style.display='none'; gamePage.style.display='block'; levelTitle.textContent = 'Level ' + level; levelSub.textContent = GRID_SIZE + 'x' + GRID_SIZE + ' — find all words'; boardEl.innerHTML=''; wordsEl.innerHTML=''; boardEl.style.gridTemplateColumns = `repeat(${GRID_SIZE},40px)`;
+  const seed = level*7919; const rng = xorshift32(seed);
+  // pick 6 words small enough for 10x10
+  const words = []; const used = new Set(); while(words.length<6){ const w = WORD_BANK[Math.floor(rng()*WORD_BANK.length)]; if(w.length<=10 && !used.has(w)){ used.add(w); words.push(w); } }
+  const grid = Array.from({length:GRID_SIZE},_=>Array.from({length:GRID_SIZE},_=>' '));
+  // place words: simple attempt: try random directions until fit
+  const directions = [[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]];
+  const placed = [];
+  for(const w of words){ let placedOK=false; for(let attempt=0;attempt<200 && !placedOK;attempt++){ const dir = directions[Math.floor(rng()*directions.length)]; const len = w.length; const maxR = GRID_SIZE - (dir[0]* (len-1)); const maxC = GRID_SIZE - (dir[1]* (len-1));
+      const rStart = Math.floor(rng()*GRID_SIZE);
+      const cStart = Math.floor(rng()*GRID_SIZE);
+      // compute end
+      const rEnd = rStart + dir[0]*(len-1);
+      const cEnd = cStart + dir[1]*(len-1);
+      if(rEnd<0||rEnd>=GRID_SIZE||cEnd<0||cEnd>=GRID_SIZE) continue;
+      // check collisions
+      let ok=true; for(let k=0;k<len;k++){ const r=rStart+dir[0]*k, c=cStart+dir[1]*k; const ch=grid[r][c]; if(ch!==' ' && ch !== w[k]){ ok=false; break; } }
+      if(!ok) continue;
+      for(let k=0;k<len;k++){ const r=rStart+dir[0]*k, c=cStart+dir[1]*k; grid[r][c]=w[k]; }
+      placed.push({word:w, start:[rStart,cStart], dir}); placedOK=true;
+    }
+  }
+  // fill rest
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; for(let r=0;r<GRID_SIZE;r++){ for(let c=0;c<GRID_SIZE;c++){ if(grid[r][c]===' '){ grid[r][c] = letters[Math.floor(rng()*letters.length)]; } } }
+
+  // render board
+  const cells = [];
+  for(let r=0;r<GRID_SIZE;r++){ for(let c=0;c<GRID_SIZE;c++){ const cell = document.createElement('div'); cell.className='cell'; cell.dataset.r=r; cell.dataset.c=c; cell.textContent = grid[r][c]; boardEl.appendChild(cell); cells.push(cell); } }
+  // render word list
+  const remaining = new Set(words.map(w=>w.toUpperCase())); const foundSet = new Set(); function renderWords(){ wordsEl.innerHTML=''; for(const w of words){ const div = document.createElement('div'); div.className='word-item ' + (foundSet.has(w)?'found':''); div.textContent = w; wordsEl.appendChild(div); } }
+  renderWords();
+
+  // selection mechanics: click-drag selecting straight lines only
+  let selecting = false; let startCell = null;
+  boardEl.addEventListener('pointerdown', (e)=>{ if(e.target.classList.contains('cell')){ selecting=true; startCell = e.target; clearSelecting(); startCell.classList.add('selecting'); e.target.setPointerCapture(e.pointerId); } });
+  boardEl.addEventListener('pointermove', (e)=>{ if(!selecting) return; if(e.target.classList.contains('cell')){ highlightPath(startCell, e.target); } });
+  boardEl.addEventListener('pointerup', (e)=>{ if(!selecting) return; selecting=false; if(e.target.classList.contains('cell')){ const path = computePath(startCell, e.target); const word = path.map(n=>{const el = cellAt(n[0],n[1]); return el.textContent}).join(''); const rev = word.split('').reverse().join(''); checkWord(word, rev); }
+    clearSelecting(); startCell=null; });
+
+  function cellAt(r,c){ return boardEl.querySelector(`.cell[data-r='${r}'][data-c='${c}']`) }
+  function clearSelecting(){ $all('.cell.selecting', boardEl).forEach(el=>el.classList.remove('selecting')); }
+  function highlightPath(a,b){ clearSelecting(); if(!a||!b) return; const path = computePath(a,b); if(!path) return; path.forEach(p=>cellAt(p[0],p[1]).classList.add('selecting')); }
+  function computePath(a,b){ const r1=+a.dataset.r, c1=+a.dataset.c, r2=+b.dataset.r, c2=+b.dataset.c; const dr = r2-r1, dc = c2-c1; const gcd = (n,m)=>{n=Math.abs(n);m=Math.abs(m);while(m){const t=n%m;n=m;m=t;} return n||1}; const step = gcd(dr,dc); const sR = dr/step, sC = dc/step; // allow only straight lines (including diagonals)
+    // verify integer steps
+    if(!(sR===Math.round(sR) && sC===Math.round(sC))) return null;
+    const path=[]; let rr=r1, cc=c1; for(let i=0;i<=step;i++){ path.push([rr,cc]); rr+=sR; cc+=sC; } return path; }
+
+  function checkWord(word, rev){ const up = word.toUpperCase(); const upRev = rev.toUpperCase(); const match = words.find(w=>w===up||w===upRev); if(match && !foundSet.has(match)){ // mark found
+      foundSet.add(match); // highlight letters
+      // find positions
+      const pos = placed.find(p=>p.word===match);
+      if(pos){ let r=pos.start[0], c=pos.start[1]; for(let k=0;k<pos.word.length;k++){ const el = cellAt(r,c); el.classList.add('found'); r+=pos.dir[0]; c+=pos.dir[1]; } }
+      renderWords(); awardWinCoins(); if(foundSet.size===words.length){ levelComplete(); }
+    } else { // no match
+      // small shake animation: pulse
+      boardEl.animate([{transform:'scale(1)'},{transform:'scale(0.995)'},{transform:'scale(1)'}],{duration:180}); }
+  }
+
+  function awardWinCoins(){ if(!currentUser) return; accounts[currentUser].coins = (accounts[currentUser].coins||0) + COINS_PER_LEVEL/words.length; saveAccounts(accounts); updateCoinsUI(); }
+
+  function levelComplete(){ // reward remaining coins and unlock next level
+    if(!currentUser) return; const acc = accounts[currentUser]; if(acc.highestUnlocked < level+1) acc.highestUnlocked = Math.min(TOTAL_LEVELS, level+1); acc.coins = (acc.coins||0) + COINS_PER_LEVEL; saveAccounts(accounts); updateCoinsUI(); showCelebration(); }
+
+  function showCelebration(){ const conf = document.createElement('div'); conf.style.position='fixed'; conf.style.left='50%'; conf.style.top='20%'; conf.style.transform='translateX(-50%)'; conf.style.padding='16px 22px'; conf.style.background='linear-gradient(90deg,#34d399,#60a5fa)'; conf.style.color='#012'; conf.style.borderRadius='12px'; conf.style.boxShadow='0 10px 30px rgba(0,0,0,0.4)'; conf.textContent='Level complete! Coins awarded.'; document.body.appendChild(conf); setTimeout(()=>conf.animate([{opacity:1,transform:'translateX(-50%) scale(1)'},{opacity:0,transform:'translateX(-50%) scale(.96)'}],{duration:900}).onfinish=()=>conf.remove(),1300); }
+
+}
+
+// Back to levels
+$('#back-to-levels').addEventListener('click',()=>{ showLevels(currentPage) });
+
+// On load
+updateAuthUI(); renderLevelPage(1);
+
+</script>
+</body>
+</html>
